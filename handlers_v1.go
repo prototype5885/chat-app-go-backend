@@ -218,7 +218,7 @@ func (env *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, deleteTokenCookie)
 }
 
-func (env *Handler) delete(w http.ResponseWriter, r *http.Request) {
+func (env *Handler) deleteUser(w http.ResponseWriter, r *http.Request) {
 	userId := env.mustGetIdFromServerContext(r, UserIdKeyType{})
 
 	_, err := env.db.Exec("DELETE FROM users WHERE id = ?", userId)
@@ -396,6 +396,91 @@ func (env *Handler) getFriends(w http.ResponseWriter, r *http.Request) {
 	}
 
 	jsonResponseStruct(w, friends, http.StatusOK)
+}
+
+func (env *Handler) addFriend(w http.ResponseWriter, r *http.Request) {
+	userId := env.mustGetIdFromServerContext(r, UserIdKeyType{})
+
+	friendIdStr := r.PathValue("friendId")
+	if friendIdStr == "" {
+		http.Error(w, "Missing friend ID parameter", http.StatusBadRequest)
+		return
+	}
+
+	friendId, err := strconv.ParseInt(friendIdStr, 10, 64)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if userId == friendId {
+		http.Error(w, "You can't befriend yourself", http.StatusBadRequest)
+		return
+	}
+
+	// check if user has added the target already
+	// {
+	// 	const q = "SELECT friends_since FROM friendships WHERE user_id_source = ? AND user_id_target = ?"
+	// 	row := env.db.QueryRow(q, userId, friendId)
+
+	// 	var friendsSince int64
+	// 	err = row.Scan(&friendsSince)
+	// 	if err != nil {
+	// 		unexpectedErrorResponse(w, err)
+	// 		return
+	// 	}
+
+	// 	if friendsSince == 0 {
+	// 		text := fmt.Sprintf("You have already %d", serverId)
+	// 		http.Error(w, text, http.StatusForbidden)
+	// 		return
+	// 	}
+	// }
+	{
+		const q = "INSERT INTO friendships (user_id_source, user_id_target) VALUES (?, ?)"
+	}
+
+}
+
+func (env *Handler) removeFriend(w http.ResponseWriter, r *http.Request) {
+	userId := env.mustGetIdFromServerContext(r, UserIdKeyType{})
+
+	friendIdStr := r.PathValue("friendId")
+	if friendIdStr == "" {
+		http.Error(w, "Missing friend ID parameter", http.StatusBadRequest)
+		return
+	}
+
+	friendId, err := strconv.ParseInt(friendIdStr, 10, 64)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if userId == friendId {
+		http.Error(w, "You can't unfriend yourself", http.StatusBadRequest)
+		return
+	}
+
+	const q = `DELETE FROM friendships 
+		WHERE (user_id_source = ? AND user_id_target = ?)
+		OR (user_id_source = ? AND user_id_target = ?)`
+
+	result, err := env.db.Exec(q, userId, friendIdStr, friendIdStr, userId)
+	if err != nil {
+		unexpectedErrorResponse(w, err)
+		return
+	}
+	rowsDeleted, err := result.RowsAffected()
+	if err != nil {
+		unexpectedErrorResponse(w, err)
+		return
+	}
+	if rowsDeleted != 1 && rowsDeleted != 2 {
+		err := fmt.Errorf("expected to remove friend ID %s in removedFriend handler, but affected rows value was %d", friendIdStr, rowsDeleted)
+		unexpectedErrorResponse(w, err)
+		return
+	}
 }
 
 func (env *Handler) createServer(w http.ResponseWriter, r *http.Request) {

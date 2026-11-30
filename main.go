@@ -98,13 +98,15 @@ func main() {
 
 	// user
 	mux.Handle("GET /api/v1/user/logout", h.AuthUser(http.HandlerFunc(h.logout)))
-	mux.Handle("DELETE /api/v1/user/delete", h.AuthUser(http.HandlerFunc(h.delete)))
+	mux.Handle("DELETE /api/v1/user/delete", h.AuthUser(http.HandlerFunc(h.deleteUser)))
 	mux.Handle("GET /api/v1/user", h.AuthUser(http.HandlerFunc(h.getUserInfo)))
 	mux.Handle("PATCH /api/v1/user", h.AuthUser(h.RateLimiter(http.HandlerFunc(h.updateUserInfo))))
 	mux.Handle("POST /api/v1/user/upload/avatar", h.AuthUser(h.RateLimiter(http.HandlerFunc(h.uploadUserAvatar))))
 
 	// friends
 	mux.Handle("GET /api/v1/friends", h.AuthUser(http.HandlerFunc(h.getFriends)))
+	// mux.Handle("POST /api/v1/friend/{friendId}", h.AuthUser(http.HandlerFunc(h.addFriend)))
+	// mux.Handle("DELETE /api/v1/friend/{friendId}", h.AuthUser(http.HandlerFunc(h.removeFriend)))
 
 	// servers
 	mux.Handle("POST /api/v1/server", h.AuthUser(h.RateLimiter(http.HandlerFunc(h.createServer))))

@@ -272,6 +272,7 @@ func (env *Handler) IsChannelOwner(next http.Handler) http.Handler {
 		`
 		row := env.db.QueryRow(q, channelId, userId)
 
+		// TODO this might throw error if no result is found
 		var serverId int64
 		err = row.Scan(&serverId)
 		if err != nil {
