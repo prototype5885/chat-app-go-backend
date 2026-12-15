@@ -28,7 +28,7 @@ func initDatabase() (db *sql.DB, err error) {
 		if err != nil {
 			return
 		}
-		db, err = sql.Open("sqlite", dbPath)
+		db, err = sql.Open("sqlite", "file:"+dbPath+"?_journal_mode=WAL&_synchronous=NORMAL&_foreign_keys=ON")
 		if err != nil {
 			return
 		}
@@ -37,15 +37,6 @@ func initDatabase() (db *sql.DB, err error) {
 
 		row := db.QueryRow("SELECT sqlite_version()")
 		err = row.Scan(&version)
-		if err != nil {
-			return
-		}
-
-		_, err = db.Exec(`
-			PRAGMA journal_mode = WAL;
-			PRAGMA synchronous = NORMAL;
-			PRAGMA foreign_keys = ON;
-		`)
 		if err != nil {
 			return
 		}
